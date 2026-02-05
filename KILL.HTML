@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>!</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Impact&display=swap">
+  <style>
+    body {
+      background: #000 url('assets/game/bckgrnd.jpg') repeat;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      cursor: url('assets/game/cursor.png'), default;
+      font-family: monospace;
+      color: #a88044;
+      image-rendering: pixelated;
+    }
+
+    /* Logo inicial */
+    #introLogo {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 300;
+      transition: opacity 0.6s;
+    }
+    #introLogo.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #introLogo img {
+      max-width: 60%;
+      max-height: 60%;
+      object-fit: contain;
+    }
+
+    #gameContainer {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Flash al golpear */
+    body.flash {
+      animation: flashBg 0.25s ease-out;
+    }
+    @keyframes flashBg {
+      0% { background-color: rgba(200, 0, 0, 0.4); }
+      50% { background-color: rgba(255, 0, 0, 0.15); }
+      100% { background-color: transparent; }
+    }
+
+    .mole {
+      position: absolute;
+      width: 100px;
+      height: 100px;
+      background-size: contain;
+      background-repeat: no-repeat;
+      cursor: url('assets/game/cursor1.png'), pointer;
+      transition: transform 0.3s;
+      pointer-events: auto;
+    }
+    .mole.hit {
+      transform: translateY(150px) rotate(20deg);
+      opacity: 0;
+      transition: transform 0.7s, opacity 0.7s;
+    }
+    .onomatopeya {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      background: url('assets/game/hit.png') center/contain no-repeat;
+      z-index: 10;
+      pointer-events: none;
+      animation: fadeOut 0.8s forwards;
+    }
+    @keyframes fadeOut {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.4); }
+    }
+
+    #score {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 28px;
+      color: rgb(114, 0, 0);
+      text-shadow: 0 0 8px #000;
+      pointer-events: none;
+      transition: all 0.3s;
+    }
+    #score.pulse {
+      animation: scorePulse 0.4s ease-out;
+      text-shadow: 0 0 15px rgb(114, 0, 0);
+    }
+    @keyframes scorePulse {
+      0% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.15); }
+      100% { transform: translateX(-50%) scale(1); }
+    }
+
+    #misses {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      font-size: 28px;
+      color: #ff4444;
+      text-shadow: 0 0 5px #000;
+      pointer-events: none;
+      font-family: 'Impact', sans-serif;
+      letter-spacing: 1px;
+    }
+
+    #winScreen, #gameOver {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.85);
+      padding: 50px 80px;
+      border: 3px solid #a88044;
+      text-align: center;
+      font-size: 36px;
+      color: #fff;
+      z-index: 100;
+      font-family: monospace;
+    }
+
+    #winScreen button {
+      margin-top: 25px;
+      padding: 15px 40px;
+      font-size: 1.6rem;
+      background: #a88044;
+      color: #000;
+      border: none;
+      cursor: pointer;
+      font-family: 'Impact', sans-serif;
+      letter-spacing: 2px;
+    }
+    #winScreen button:hover {
+      background: #fff;
+      transform: scale(1.05);
+    }
+
+    #screamer {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      z-index: 200;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    #screamer.show {
+      display: block;
+      opacity: 1;
+    }
+
+    #intentoScreen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #cc0000;
+      color: #fff;
+      font-family: monospace;
+      font-size: 72px;
+      font-weight: bold;
+      text-align: center;
+      justify-content: center;
+      align-items: center;
+      z-index: 150;
+      text-shadow: 0 0 10px #000;
+      opacity: 0;
+      transition: opacity 0.6s;
+    }
+    #intentoScreen.show {
+      display: flex;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Logo inicial (2 segundos) -->
+  <div id="introLogo">
+    <img src="assets/logovich.png" alt="Logo Intro">
+  </div>
+
+  <div id="gameContainer"></div>
+  <div id="score">Puntos: 0</div>
+  <div id="misses">5/5</div>
+
+  <!-- Pantalla de victoria -->
+  <div id="winScreen">
+    Procede<br>
+    <button onclick="window.location.href='final.html'">CONTINUAR →</button>
+  </div>
+
+  <div id="gameOver">
+    GAME OVER<br>
+    <a href="mainag.html">→ Salir</a>
+  </div>
+
+  <div id="screamer"></div>
+  <div id="intentoScreen"></div>
+
+  <!-- Sonidos -->
+  <audio id="hitSound" preload="auto"><source src="assets/game/hit.mp3" type="audio/mpeg"></audio>
+  <audio id="clickSound" preload="auto"><source src="assets/game/click.mp3" type="audio/mpeg"></audio>
+  <audio id="screamer1" preload="auto"><source src="assets/game/screamer1.mp3" type="audio/mpeg"></audio>
+  <audio id="screamer2" preload="auto"><source src="assets/game/screamer2.mp3" type="audio/mpeg"></audio>
+  <audio id="screamer3" preload="auto"><source src="assets/game/screamer3.mp3" type="audio/mpeg"></audio>
+
+  <script>
+    const gameContainer = document.getElementById('gameContainer');
+    const scoreElement = document.getElementById('score');
+    const missesElement = document.getElementById('misses');
+    const winScreen = document.getElementById('winScreen');
+    const gameOver = document.getElementById('gameOver');
+    const screamerDiv = document.getElementById('screamer');
+    const intentoScreen = document.getElementById('intentoScreen');
+    const introLogo = document.getElementById('introLogo');
+    const hitSound = document.getElementById('hitSound');
+    const clickSound = document.getElementById('clickSound');
+    const screamerSounds = [
+      document.getElementById('screamer1'),
+      document.getElementById('screamer2'),
+      document.getElementById('screamer3')
+    ];
+
+    const molesImages = [
+      'assets/game/santi.png',
+      'assets/game/aborton.png',
+      'assets/game/lis.png',
+      'assets/game/nachota.png',
+      'assets/game/gino.png'
+    ];
+
+    let score = 0;
+    let misses = 0;
+    let lives = 3;
+    const targetScore = 20000;
+    const pointsPerHit = 50;
+    let moleInterval = 1200;
+    let gameRunning = false; // Empieza en false hasta que pase el logo
+
+    function updateMisses() {
+      missesElement.textContent = `${5 - misses}/5`;
+    }
+
+    function resetGame() {
+      score = 0;
+      misses = 0;
+      moleInterval = 1200;
+      scoreElement.textContent = 'Puntos: 0';
+      updateMisses();
+      gameRunning = true;
+      clearInterval(moleTimer);
+      document.querySelectorAll('.mole, .onomatopeya').forEach(el => el.remove());
+      startGame();
+    }
+
+    function gameOverAttempt(attemptNum) {
+      gameRunning = false;
+      clearInterval(moleTimer);
+
+      const screamerImages = [
+        'assets/game/scream1.png',
+        'assets/game/scream2.png',
+        'assets/game/scream3.png'
+      ];
+      screamerDiv.style.backgroundImage = `url(${screamerImages[attemptNum - 1]})`;
+
+      screamerDiv.classList.add('show');
+      screamerSounds[attemptNum - 1].currentTime = 0;
+      screamerSounds[attemptNum - 1].play().catch(() => {});
+
+      setTimeout(() => {
+        screamerDiv.classList.remove('show');
+
+        intentoScreen.textContent = `INTENTO ${attemptNum}`;
+        intentoScreen.classList.add('show');
+
+        setTimeout(() => {
+          intentoScreen.classList.remove('show');
+          lives--;
+          if (lives <= 0) {
+            gameOver.style.display = 'block';
+          } else {
+            resetGame();
+          }
+        }, 2800);
+      }, 1500);
+    }
+
+    // Click global (solo aire = miss)
+    document.addEventListener('click', (e) => {
+      if (!gameRunning) return;
+      clickSound.currentTime = 0;
+      clickSound.play().catch(() => {});
+      misses++;
+      updateMisses();
+      if (misses >= 5) {
+        const attemptNum = 4 - lives;
+        gameOverAttempt(attemptNum);
+        misses = 0;
+      }
+    });
+
+    function createMole() {
+      if (!gameRunning) return;
+
+      const mole = document.createElement('div');
+      mole.classList.add('mole');
+      mole.style.backgroundImage = `url(${molesImages[Math.floor(Math.random() * molesImages.length)]})`;
+      mole.style.left = `${Math.random() * (window.innerWidth - 110)}px`;
+      mole.style.top = `${Math.random() * (window.innerHeight - 110)}px`;
+
+      mole.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (mole.classList.contains('hit')) return;
+
+        mole.classList.add('hit');
+        score += pointsPerHit;
+        scoreElement.textContent = `Puntos: ${score}`;
+        scoreElement.classList.add('pulse');
+        setTimeout(() => scoreElement.classList.remove('pulse'), 400);
+
+        // Flash de fondo al golpear
+        document.body.classList.add('flash');
+        setTimeout(() => document.body.classList.remove('flash'), 250);
+
+        const onomato = document.createElement('div');
+        onomato.classList.add('onomatopeya');
+        onomato.style.left = `${parseFloat(mole.style.left) + 10}px`;
+        onomato.style.top = `${parseFloat(mole.style.top) - 30}px`;
+        gameContainer.appendChild(onomato);
+        setTimeout(() => onomato.remove(), 800);
+
+        hitSound.currentTime = 0;
+        hitSound.play().catch(() => {});
+
+        setTimeout(() => mole.remove(), 700);
+
+        if (score >= targetScore) {
+          gameRunning = false;
+          clearInterval(moleTimer);
+          winScreen.style.display = 'block';
+        }
+      });
+
+      gameContainer.appendChild(mole);
+
+      setTimeout(() => {
+        if (!mole.classList.contains('hit') && mole.parentNode) mole.remove();
+      }, 2200);
+    }
+
+    function startGame() {
+      gameRunning = true;
+      moleTimer = setInterval(() => {
+        createMole();
+
+        if (score > 4000 && moleInterval > 800) moleInterval -= 80;
+        if (score > 9000 && moleInterval > 500) moleInterval -= 100;
+        if (score > 14000 && moleInterval > 350) moleInterval -= 80;
+
+        clearInterval(moleTimer);
+        moleTimer = setInterval(createMole, moleInterval);
+      }, moleInterval);
+    }
+
+    // Inicio: mostrar logo 2 segundos y luego comenzar
+    updateMisses();
+
+    setTimeout(() => {
+      introLogo.classList.add('hidden');
+      setTimeout(() => {
+        introLogo.style.display = 'none';
+        startGame();
+      }, 600); // tiempo para que termine la transición de opacidad
+    }, 2000);
+  </script>
+</body>
+</html>
